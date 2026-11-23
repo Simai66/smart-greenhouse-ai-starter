@@ -30,6 +30,10 @@ function headers(assertion?: string) {
   return result;
 }
 
+function cookieHeaders(token: string) {
+  return new Headers({ cookie: `theme=light; CF_Authorization=${token}` });
+}
+
 function installJwks(status = 200) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => Response.json({ keys: [{ ...jwk, kid: "test-key", alg: "RS256", use: "sig" }] }, { status });
@@ -47,6 +51,27 @@ test("accepts signed Access JWT and returns verified email", async () => {
   const restore = installJwks();
   try {
     assert.deepEqual(await getCloudflareAccessIdentity(headers(await token()), env), {
+      status: "authenticated",
+      email: "operator@example.com",
+    });
+  } finally { restore(); }
+});
+
+test("accepts an Access user app token while rejecting service-token claims", async () => {
+  const restore = installJwks();
+  try {
+    assert.deepEqual(await getCloudflareAccessIdentity(headers(await token({ type: "app", sub: "user-subject" })), env), {
+      status: "authenticated",
+      email: "operator@example.com",
+    });
+    assert.deepEqual(await getCloudflareAccessIdentity(headers(await token({ type: "app", sub: "" })), env), { status: "unauthenticated" });
+  } finally { restore(); }
+});
+
+test("accepts a signed Access application cookie when the assertion header is absent", async () => {
+  const restore = installJwks();
+  try {
+    assert.deepEqual(await getCloudflareAccessIdentity(cookieHeaders(await token()), env), {
       status: "authenticated",
       email: "operator@example.com",
     });

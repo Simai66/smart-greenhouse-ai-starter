@@ -38,6 +38,19 @@ function decodeJsonSegment(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
+function accessTokenFromRequest(headers: Headers): string | null {
+  const assertion = headers.get("cf-access-jwt-assertion");
+  if (assertion !== null) return assertion;
+
+  const cookies = headers.get("cookie") ?? "";
+  for (const cookie of cookies.split(";")) {
+    const separator = cookie.indexOf("=");
+    if (separator < 0 || cookie.slice(0, separator).trim() !== "CF_Authorization") continue;
+    return cookie.slice(separator + 1).trim();
+  }
+  return null;
+}
+
 async function accessKeys(teamDomain: string, unknownKid = false): Promise<AccessJwk[]> {
   const url = `${teamDomain}/cdn-cgi/access/certs`;
   const now = Date.now();
@@ -126,7 +139,7 @@ export async function verifyCloudflareAccessJwt(
   audience: string,
 ): Promise<{ email: string } | null> {
   const claims = await verifyAccessTokenClaims(token, teamDomain, audience);
-  if (claims?.type === "app" || claims?.sub === "") return null;
+  if (claims?.type === "app" && claims.sub === "") return null;
   const email = claims?.email;
   if (typeof email !== "string" || email.length > 254 || !email.trim() || !email.includes("@")) return null;
   return { email: email.trim().toLowerCase() };
@@ -140,7 +153,7 @@ export async function getCloudflareAccessIdentity(
   const teamDomain = env.CLOUDFLARE_ACCESS_TEAM_DOMAIN;
   const audience = env.CLOUDFLARE_ACCESS_AUD;
   if (!teamDomain || !audience || !normalizedTeamDomain(teamDomain)) return { status: "unavailable" };
-  const token = requestHeaders.get("cf-access-jwt-assertion");
+  const token = accessTokenFromRequest(requestHeaders);
   if (!token) return { status: "unauthenticated" };
   try {
     const identity = await verifyCloudflareAccessJwt(token, teamDomain, audience);

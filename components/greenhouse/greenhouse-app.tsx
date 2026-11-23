@@ -669,7 +669,6 @@ export function GreenhouseApp() {
             onChooseSearch={chooseSearch}
             onOpenMobileSearch={() => setMobileSearchOpen(true)}
             onOpenAlerts={() => navigate("alerts")}
-            onNotify={(text) => notify(text, "info")}
             greenhouses={state.greenhouses}
             activeGreenhouseId={activeGreenhouse.id}
             onGreenhouseChange={changeGreenhouse}
