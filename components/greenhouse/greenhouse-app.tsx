@@ -77,6 +77,8 @@ export function GreenhouseApp() {
   const [pendingDevice, setPendingDevice] = useState<PendingDevice>(null);
   const [commandPending, setCommandPending] = useState(false);
   const [selectedPlantId, setSelectedPlantId] = useState("");
+  const [plantFocusId, setPlantFocusId] = useState<string | null>(null);
+  const [plantFocusRevision, setPlantFocusRevision] = useState(0);
   const [selectedAlert, setSelectedAlert] = useState<DemoAlert | null>(null);
   const [liveSensors, setLiveSensors] = useState<LiveSensor[]>([]);
   const [liveSensorGreenhouseId, setLiveSensorGreenhouseId] = useState<string | null>(null);
@@ -192,6 +194,7 @@ export function GreenhouseApp() {
     setSearch("");
     setSearchIndex(0);
     setSelectedPlantId("");
+    setPlantFocusId(null);
     setSelectedAlert(null);
     setPendingDevice(null);
     setMobileSearchOpen(false);
@@ -209,7 +212,11 @@ export function GreenhouseApp() {
   };
 
   const chooseSearch = (result: (typeof searchResults)[number]) => {
-    if (result.plantId) setSelectedPlantId(result.plantId);
+    if (result.plantId) {
+      setSelectedPlantId(result.plantId);
+      setPlantFocusId(result.plantId);
+      setPlantFocusRevision((revision) => revision + 1);
+    }
     if (result.alertId) {
       setSelectedAlert(
       greenhouseState.alerts.find((alert) => alert.id === result.alertId) ?? null,
@@ -323,10 +330,13 @@ export function GreenhouseApp() {
       />
     ) : activePage === "plants" ? (
       <PlantsView
+        key={plantFocusRevision}
         plants={greenhouseState.plants}
         cropBatches={greenhouseContext.cropBatches}
         selectedPlantId={selectedPlantId}
         onSelectPlant={setSelectedPlantId}
+        plantFocusId={plantFocusId}
+        onPlantFocusHandled={() => setPlantFocusId(null)}
         onInspectPlant={(plantId) => { setSelectedPlantId(plantId); navigate("ai"); }}
       />
     ) : activePage === "ai" ? (

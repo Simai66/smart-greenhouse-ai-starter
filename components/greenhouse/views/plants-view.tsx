@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,8 @@ export type PlantsViewProps = {
   plants: DemoPlant[];
   cropBatches: DemoCropBatch[];
   selectedPlantId: string;
+  plantFocusId?: string | null;
+  onPlantFocusHandled: () => void;
   onSelectPlant: (plantId: string) => void;
   onInspectPlant: (plantId: string) => void;
 };
@@ -39,9 +41,9 @@ function PlantDetail({
   return (
     <div className="space-y-5">
       <div className="relative grid aspect-[16/10] place-items-center overflow-hidden rounded-lg bg-muted text-sm text-muted-foreground">
-        {plant.health === "ยังไม่มีข้อมูล" ? <p role="status">ยังไม่มีหลักฐานภาพของ{plant.name}</p> : <Image
+        {plant.health === "ยังไม่มีข้อมูล" ? <p role="status">ยังไม่มีหลักฐานภาพของ {plant.name}</p> : <Image
           src={plant.health === "ปกติ" ? "/images/tomato-healthy.png" : "/images/tomato-leaf-spot.png"}
-          alt={"หลักฐานภาพของ" + plant.name}
+          alt={"หลักฐานภาพของ " + plant.name}
           fill
           unoptimized
           className="object-cover"
@@ -73,19 +75,24 @@ export function PlantsView({
   plants,
   cropBatches,
   selectedPlantId,
+  plantFocusId,
+  onPlantFocusHandled,
   onSelectPlant,
   onInspectPlant,
 }: PlantsViewProps) {
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PlantFilter>("all");
-  const [viewMode, setViewMode] = useState<"zone" | "plant">("zone");
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"zone" | "plant">(() => plantFocusId ? "plant" : "zone");
+  const [sheetOpen, setSheetOpen] = useState(() => Boolean(plantFocusId));
+  useEffect(() => {
+    if (plantFocusId) onPlantFocusHandled();
+  }, [onPlantFocusHandled, plantFocusId]);
   const visible = useMemo(
     () => filterPlants(plants, query, filter),
     [filter, plants, query],
   );
-  const selected = plants.find((plant) => plant.id === selectedPlantId) ?? plants[0];
+  const selected = plants.find((plant) => plant.id === selectedPlantId) ?? (selectedPlantId || plantFocusId ? undefined : plants[0]);
 
   const selectPlant = (plantId: string) => {
     onSelectPlant(plantId);
