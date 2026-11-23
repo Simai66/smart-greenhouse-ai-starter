@@ -35,7 +35,7 @@ export function DeviceCommandDialog({
       <DialogContent>
         <DialogHeader>
           <span className="mb-2 grid size-11 place-items-center rounded-lg bg-secondary text-primary"><Cpu aria-hidden="true" /></span>
-          <DialogTitle>ยืนยันการ{pending?.nextActive ? "เปิด" : "ปิด"}{pending?.device.name}</DialogTitle>
+          <DialogTitle>ยืนยันการ{pending?.nextActive ? "เปิด" : "ปิด"} {pending?.device.name}</DialogTitle>
           <DialogDescription>{online ? "คำสั่งนี้เป็นโหมดสาธิต ระบบจะรอการตอบรับก่อนเปลี่ยนสถานะที่แสดง และจะไม่ส่งคำสั่งไปยังอุปกรณ์จริง" : "ระบบออฟไลน์ คำสั่งอุปกรณ์ถูกปิดไว้จนกว่าจะเชื่อมต่ออีกครั้ง"}</DialogDescription>
         </DialogHeader>
         <div className="rounded-lg border bg-muted p-3 text-sm"><strong>ผลที่คาดหวัง</strong><p className="text-muted-foreground">{pending?.nextActive ? "อุปกรณ์เริ่มทำงานตามรอบสาธิต" : "อุปกรณ์หยุดทำงานหลังเดโมตอบรับ"}</p><p className="mt-2 text-muted-foreground">ระยะเวลารอบสาธิต: 10 นาที</p></div>
