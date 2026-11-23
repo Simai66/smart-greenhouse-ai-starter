@@ -61,4 +61,8 @@ __pycache__/
 /.superpowers/
 /.vinext/
 *.tsbuildinfo
-/docs/
+/docs/**
+!/docs/feature-cards/
+/docs/feature-cards/**
+!/docs/feature-cards/2026-11-23-profile-menu-sidebar.md
+!/docs/feature-cards/2026-11-23-wrangler-state-cleanup.md

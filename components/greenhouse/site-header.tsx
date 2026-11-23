@@ -1,9 +1,8 @@
 "use client";
 
-import { Bell, Search, UserRound } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -22,7 +21,6 @@ export function SiteHeader({
   onChooseSearch,
   onOpenMobileSearch,
   onOpenAlerts,
-  onNotify,
   greenhouses,
   activeGreenhouseId,
   onGreenhouseChange,
@@ -37,7 +35,6 @@ export function SiteHeader({
   onChooseSearch: (result: DashboardSearchResult) => void;
   onOpenMobileSearch: () => void;
   onOpenAlerts: () => void;
-  onNotify: (message: string) => void;
   greenhouses: DemoGreenhouse[];
   activeGreenhouseId: string;
   onGreenhouseChange: (greenhouseId: string) => void;
@@ -55,10 +52,6 @@ export function SiteHeader({
       <div className="hidden w-full max-w-md lg:block"><GlobalSearch idPrefix="desktop-search" value={search} activeIndex={searchIndex} results={searchResults} onValueChange={onSearchChange} onActiveIndexChange={onSearchIndexChange} onChoose={onChooseSearch} /></div>
       <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="เปิดการค้นหา" onClick={onOpenMobileSearch}><Search aria-hidden="true" /></Button>
       <Button variant="ghost" size="icon" className="relative size-11" aria-label={"การแจ้งเตือน " + String(openAlerts) + " รายการ"} onClick={onOpenAlerts}><Bell aria-hidden="true" />{openAlerts ? <Badge className="absolute -right-1 -top-1 min-w-5 justify-center px-1" variant="destructive">{openAlerts}</Badge> : null}</Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-11" aria-label="เปิดเมนูผู้ใช้"><UserRound aria-hidden="true" /></Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end"><DropdownMenuLabel>Panuwat · ผู้ดูแลระบบ</DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => onNotify("บัญชีเดโมยังคงเปิดใช้งานอยู่")}>สถานะบัญชีเดโม</DropdownMenuItem><DropdownMenuItem onSelect={() => onNotify("การออกจากระบบถูกจำลองแล้ว")}>ออกจากระบบเดโม</DropdownMenuItem></DropdownMenuContent>
-      </DropdownMenu>
     </header>
   );
 }

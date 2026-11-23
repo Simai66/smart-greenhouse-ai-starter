@@ -26,7 +26,9 @@ test("does not present demo device readiness in the sidebar", async () => {
   );
 
   assert.doesNotMatch(sidebar, /เดโมพร้อมใช้งาน|เดโมออฟไลน์|อุปกรณ์จำลอง/);
-  assert.doesNotMatch(sidebar, /SidebarFooter/);
+  assert.match(sidebar, /<SidebarFooter/);
+  assert.match(sidebar, /<AccountMenu \/>/);
+  assert.match(sidebar, /onSelect=\{\(\) => window\.location\.assign\(window\.location\.href\)\}>เข้าสู่ระบบอีกครั้ง/);
 });
 
 test("keeps evidence, detail, and analytics contracts in the page views", async () => {

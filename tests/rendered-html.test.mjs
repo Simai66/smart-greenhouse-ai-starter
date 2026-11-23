@@ -43,6 +43,12 @@ test("protects telemetry and device-command APIs without an authenticated user",
     }),
   });
   assert.equal(command.status, 401);
+
+  const account = await request("/api/me", {
+    headers: { "X-Requested-With": "XMLHttpRequest" },
+  });
+  assert.equal(account.status, 401);
+  assert.equal(account.headers.get("cache-control"), "no-store");
 });
 
 test("renders the shadcn greenhouse application shell", async () => {
@@ -55,6 +61,8 @@ test("renders the shadcn greenhouse application shell", async () => {
   assert.match(html, /ย่อหรือเปิดเมนูหลัก/);
   assert.match(html, /โรงเรือนมะเขือเทศ/);
   assert.match(html, /กำลังโหลดข้อมูลโรงเรือน/);
+  assert.match(html, /เปิดเมนูบัญชีผู้ใช้/);
+  assert.doesNotMatch(html, /Panuwat · ผู้ดูแลระบบ/);
   assert.doesNotMatch(html, /astryx-/i);
 });
 
