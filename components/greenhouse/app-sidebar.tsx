@@ -116,7 +116,7 @@ function AccountMenu() {
         {status === "loading" ? <DropdownMenuLabel>กำลังโหลดข้อมูลบัญชี…</DropdownMenuLabel> : null}
         {status === "ready" && profile ? <>
           <DropdownMenuLabel className="grid gap-1">
-            <span className="truncate">{profile.user.displayName ?? profile.user.email}</span>
+            {profile.user.displayName && profile.user.displayName !== profile.user.email ? <span className="truncate">{profile.user.displayName}</span> : null}
             <span className="truncate text-xs font-normal text-muted-foreground">{profile.user.email}</span>
             <span className="text-xs font-normal text-muted-foreground">บทบาท: {roleLabels[profile.user.role]}</span>
             <span className="text-xs font-normal text-muted-foreground">ขอบเขต pilot: {profile.greenhouseIds.join(", ") || "ไม่มีโรงเรือน"}</span>
