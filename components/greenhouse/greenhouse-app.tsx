@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,7 +25,6 @@ import { SiteHeader } from "@/components/greenhouse/site-header";
 import { AppLoading, MemoryOnlyNotice, OfflineNotice, StaleDataNotice } from "@/components/greenhouse/view-state";
 import { AiDetectionView } from "@/components/greenhouse/views/ai-detection-view";
 import { AlertsView } from "@/components/greenhouse/views/alerts-view";
-import { AnalyticsView } from "@/components/greenhouse/views/analytics-view";
 import { CommandDeckView } from "@/components/greenhouse/views/command-deck-view";
 import { DevicesView } from "@/components/greenhouse/views/devices-view";
 import { PlantsView } from "@/components/greenhouse/views/plants-view";
@@ -44,6 +51,12 @@ import {
 } from "@/lib/greenhouse-presentation";
 import { sensorApi, type LiveSensor } from "@/lib/sensor-api";
 import { useIsMobile } from "@/hooks/use-mobile";
+
+const AnalyticsView = lazy(() =>
+  import("@/components/greenhouse/views/analytics-view").then((module) => ({
+    default: module.AnalyticsView,
+  })),
+);
 
 export function GreenhouseApp() {
   const isMobile = useIsMobile();
@@ -349,7 +362,9 @@ export function GreenhouseApp() {
         onRequest={(device) => setPendingDevice({ device, nextActive: !device.active })}
       />
     ) : activePage === "analytics" ? (
-      <AnalyticsView key={activeGreenhouse?.id ?? "no-greenhouse"} period={period} onPeriodChange={setPeriod} context={greenhouseContext} />
+      <Suspense fallback={<p role="status" className="py-8 text-center text-sm text-muted-foreground">กำลังโหลดข้อมูลวิเคราะห์…</p>}>
+        <AnalyticsView key={activeGreenhouse?.id ?? "no-greenhouse"} period={period} onPeriodChange={setPeriod} context={greenhouseContext} />
+      </Suspense>
     ) : activePage === "alerts" ? (
       <AlertsView alerts={greenhouseState.alerts} onOpen={setSelectedAlert} />
     ) : (

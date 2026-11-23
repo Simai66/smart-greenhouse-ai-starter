@@ -29,6 +29,11 @@ test("does not present demo device readiness in the sidebar", async () => {
   assert.match(sidebar, /<SidebarFooter/);
   assert.match(sidebar, /<AccountMenu \/>/);
   assert.match(sidebar, /onSelect=\{\(\) => window\.location\.assign\(window\.location\.href\)\}>เข้าสู่ระบบอีกครั้ง/);
+  assert.match(sidebar, /if \(response\.status === 401\)/);
+  assert.match(sidebar, /if \(response\.status === 503\)/);
+  assert.match(sidebar, /ระบบตรวจสอบบัญชีไม่พร้อมใช้งาน/);
+  assert.match(sidebar, /โหลดข้อมูลบัญชีไม่สำเร็จ ลองเปิดเมนูอีกครั้ง/);
+  assert.match(sidebar, /window\.location\.assign\(profile\.logoutUrl\)/);
 });
 
 test("does not repeat email when account display name falls back to email", async () => {
