@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   Activity,
@@ -175,10 +176,12 @@ export function AppSidebar({
               className="gap-3 group-data-[collapsible=icon]:gap-0"
             >
               <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-white group-data-[collapsible=icon]:size-8">
-                <img
+                <Image
                   src="/images/greenhouse-logo.png"
                   alt=""
                   aria-hidden="true"
+                  width={36}
+                  height={36}
                   className="size-full scale-125 object-contain"
                 />
               </span>
