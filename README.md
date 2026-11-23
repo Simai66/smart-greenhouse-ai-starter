@@ -243,8 +243,8 @@ API identity checks.
    Enter the values only at the interactive prompts. A user allowed by Access
    but absent from both role lists is a viewer. Keep values out of client code
    and logs.
-5. After verifying backup and Access setup, confirm staging shows only
-   `0005_agent_request_nonces.sql` pending, then apply migrations:
+5. After verifying backup and Access setup, check staging's pending migrations
+   against the expected order in step 1, then apply the pending migrations:
 
    ```bash
    npx wrangler d1 migrations list smart-greenhouse-staging --remote --config wrangler.staging.jsonc
