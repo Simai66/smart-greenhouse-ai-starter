@@ -197,6 +197,7 @@ export function MobileAppShell({
 
 export function MobileCommandCenter({
   viewModel,
+  soilReadings,
   devices,
   plants,
   context,
@@ -208,6 +209,7 @@ export function MobileCommandCenter({
   onInspectPlant,
 }: {
   viewModel: DashboardViewModel;
+  soilReadings: ReactNode;
   devices: DemoDevice[];
   plants: DemoPlant[];
   context: GreenhouseContext;
@@ -231,7 +233,7 @@ export function MobileCommandCenter({
               <span className="text-xs font-medium text-primary-foreground/70">ศูนย์ปฏิบัติการ</span>
               <h1 className="mt-1 text-xl font-semibold tracking-tight">{viewModel.openAlerts ? "มีงานต้องจัดการ" : "โรงเรือนพร้อมดูแล"}</h1>
             </span>
-            <Badge className="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground" variant="outline">{online ? "LIVE" : "OFFLINE"}</Badge>
+            <Badge className="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground" variant="outline">{online ? "แอปออนไลน์" : "ออฟไลน์"}</Badge>
           </span>
           <p className="mt-2 max-w-[18rem] text-sm leading-6 text-primary-foreground/75">
             {viewModel.openAlerts ? `พบ ${viewModel.openAlerts} รายการที่ควรตรวจสอบก่อน` : "ภาพรวมสถานะล่าสุดของโรงเรือนที่เลือก"}
@@ -246,12 +248,13 @@ export function MobileCommandCenter({
       <section aria-labelledby="mobile-kpi-title" className="space-y-3">
         <span className="flex items-center justify-between gap-3">
           <h2 id="mobile-kpi-title" className="text-base font-semibold">ภาพรวมวันนี้</h2>
-          <span className="text-xs text-muted-foreground">อัปเดตตามข้อมูลจริง</span>
         </span>
         <span className="grid grid-cols-2 gap-3">
           {viewModel.metrics.map((metric) => <MetricTile key={metric.id} metric={metric} />)}
         </span>
       </section>
+
+      {soilReadings}
 
       <Card className="overflow-hidden border-border/70 shadow-none">
         <CardHeader className="flex-row items-center justify-between gap-3 pb-3">

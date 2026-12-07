@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.playwright-mcp/
 
 # next.js
 /.next/
@@ -43,6 +44,8 @@ yarn-error.log*
 .dev.vars*
 !.dev.vars.example
 firmware/esp32/src/local_config.h
+firmware/esp32/arduino-ide/SHT30_to_Pi/local_config.h
+/firmware/esp32/.pio/
 
 # vercel
 .vercel
@@ -66,3 +69,8 @@ __pycache__/
 /docs/feature-cards/**
 !/docs/feature-cards/2026-11-23-profile-menu-sidebar.md
 !/docs/feature-cards/2026-11-23-wrangler-state-cleanup.md
+!/docs/feature-cards/2026-11-23-test-suite-rewrite.md
+!/docs/feature-cards/2026-11-29-esp32-pi-telemetry-smoke.md
+!/docs/feature-cards/2026-12-07-web-telemetry-smoke.md
+!/docs/feature-cards/2026-12-07-gh01-read-only.md
+/wrangler.read-only.local.jsonc

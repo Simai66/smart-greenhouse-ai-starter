@@ -7,8 +7,14 @@ if [[ "${SITES_ENV_READY:-}" != "1" ]]; then
   exec "${script_dir}/sites-env.sh" -- "$0" "$@"
 fi
 
+soil_fixture=false
+if [[ "${1:-}" == "--soil-fixture" ]]; then
+  soil_fixture=true
+  shift
+fi
+
 if [[ "$#" -eq 0 ]]; then
-  echo "usage: scripts/with-local-worker.sh command [args...]" >&2
+  echo "usage: scripts/with-local-worker.sh [--soil-fixture] command [args...]" >&2
   exit 64
 fi
 
@@ -32,8 +38,8 @@ NODE
 )"
 
 worker_url="http://127.0.0.1:${port}"
-worker_log="$(mktemp "${TMPDIR}/smart-greenhouse-worker.XXXXXX.log")"
 worker_state="$(mktemp -d "${TMPDIR}/smart-greenhouse-worker-state.XXXXXX")"
+worker_log="${worker_state}/worker.log"
 worker_pid=""
 
 cleanup() {
@@ -47,13 +53,26 @@ cleanup() {
     done
     kill -9 "${worker_pid}" 2>/dev/null || true
   fi
-  rm -f "${worker_log}"
   rm -rf "${worker_state}"
   exit "${status}"
 }
 trap cleanup EXIT INT TERM
 
+if [[ "${soil_fixture}" == "true" ]]; then
+  cat "${SITES_PROJECT_ROOT}"/drizzle/*.sql "${SITES_PROJECT_ROOT}/tests/fixtures/local-soil-readings.sql" > "${worker_state}/soil-fixture.sql"
+  "${SITES_PROJECT_ROOT}/node_modules/.bin/wrangler" d1 execute DB \
+    --local --config "${worker_config}" --persist-to "${worker_state}" \
+    --file "${worker_state}/soil-fixture.sql" > /dev/null
+fi
+
+worker_vars=()
+if [[ "${SITES_READ_ONLY:-}" == "1" ]]; then
+  worker_vars+=(--var GREENHOUSE_WEB_MODE:read-only --var GREENHOUSE_AUTH_MODE:cloudflare-access)
+  worker_vars+=(--var CLOUDFLARE_ACCESS_TEAM_DOMAIN:https://qa.cloudflareaccess.com --var CLOUDFLARE_ACCESS_AUD:qa-local-audience)
+fi
+
 "${SITES_PROJECT_ROOT}/node_modules/.bin/wrangler" dev \
+  ${worker_vars[@]+"${worker_vars[@]}"} \
   --local \
   --config "${worker_config}" \
   --cwd "${SITES_PROJECT_ROOT}/dist/server" \

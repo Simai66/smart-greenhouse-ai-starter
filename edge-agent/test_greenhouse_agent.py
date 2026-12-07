@@ -24,7 +24,10 @@ SPEC.loader.exec_module(agent_module)
 
 class EdgeAgentTest(unittest.TestCase):
     def setUp(self) -> None:
+        for name in ("STATE_DIR", "GREENHOUSE_ID", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "AGENT_ID", "AGENT_SECRET"):
+            self.addCleanup(setattr, agent_module, name, getattr(agent_module, name))
         self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
         agent_module.STATE_DIR = pathlib.Path(self.tempdir.name)
         agent_module.GREENHOUSE_ID = "GH-01"
         agent_module.ACCESS_CLIENT_ID = "pi-token-id"
@@ -32,6 +35,7 @@ class EdgeAgentTest(unittest.TestCase):
         agent_module.AGENT_ID = "PI-GH-01"
         agent_module.AGENT_SECRET = "x" * 40
         self.agent = agent_module.Agent()
+        self.addCleanup(lambda: self.agent.store.db.close())
         self.agent.node_tokens = {"ESP32-01": "lan-token"}
         self.agent.node_sensors = {"ESP32-01": {"SEN-01"}}
         self.agent.store.save_sensor_config({
@@ -42,10 +46,6 @@ class EdgeAgentTest(unittest.TestCase):
             "configVersion": 3,
             "enabled": True,
         })
-
-    def tearDown(self) -> None:
-        self.agent.store.db.close()
-        self.tempdir.cleanup()
 
     def test_cloud_request_uses_shared_signed_bytes_service_headers_and_fresh_nonce(self):
         client = agent_module.CloudClient()
@@ -374,6 +374,92 @@ class EdgeAgentTest(unittest.TestCase):
         self.assertIsNone(result)
         self.assertEqual(status, 403)
         self.assertIn("unregistered", error or "")
+
+    def test_telemetry_only_flushes_sensor_queue_without_control_or_camera(self):
+        with patch.dict(os.environ, {"GREENHOUSE_TELEMETRY_ONLY": "1"}):
+            self.agent.store.db.close()
+            self.agent = agent_module.Agent()
+        self.assertTrue(self.agent.telemetry_only)
+        self.agent.store.queue(agent_module.IMAGE_QUEUE_PATH, {"localPath": "keep.jpg", "metadata": {"imageId": "keep"}})
+        self.agent.store.queue("/api/agent/telemetry", {"readings": [self.reading()]})
+        with (
+            patch.object(self.agent.cloud, "signed_request", side_effect=[
+                {"accepted": 1, "duplicates": 0}, {"sensors": [], "config": []}, {},
+            ]) as request,
+            patch.object(self.agent.cloud, "upload_image", side_effect=AssertionError("Telemetry-only mode attempted image upload")) as upload,
+            patch.object(self.agent.sensors, "readings") as simulator,
+            patch.object(self.agent, "enforce_local_safety") as safety,
+            patch.object(self.agent, "run_local_automation") as automation,
+            patch.object(self.agent, "capture_once") as camera,
+        ):
+            self.agent.cycle()
+        self.assertEqual([call.args[0].split("?")[0] for call in request.call_args_list], [
+            "/api/agent/telemetry", "/api/agent/config", "/api/agent/heartbeat",
+        ])
+        self.assertEqual(request.call_args.args[2]["devices"], [])
+        self.assertEqual([path for _, path, _ in self.agent.store.queued()], [agent_module.IMAGE_QUEUE_PATH])
+        for action in (upload, simulator, safety, automation, camera):
+            action.assert_not_called()
+
+    def test_esp32_soil_only_queues_for_website_and_skips_null(self):
+        self.agent.node_sensors["ESP32-01"].add("SEN-SOIL")
+        self.agent.store.save_sensor_config({
+            "sensorId": "SEN-SOIL", "metric": "soil_moisture", "unit": "percent",
+            "measurementPointId": "ESP32-01-A", "measurementPointPortKey": "A",
+            "configVersion": 2, "enabled": True,
+        })
+        payload = {
+            "schema_version": 1, "board_id": "ESP32-01", "boot_id": "0123456789abcdef",
+            "sequence": 1, "temperature_c": None, "light_lux": None,
+            "soil": [{"point": "A", "raw_adc": 1600}, {"point": "B", "raw_adc": None}],
+        }
+        self.assertEqual(self.agent.ingest_esp32_telemetry(payload, "wrong")[2], 401)
+        invalid = dict(payload, soil=[{"point": "A", "raw_adc": 4096}])
+        self.assertEqual(self.agent.ingest_esp32_telemetry(invalid, "lan-token")[2], 400)
+        result, error, status = self.agent.ingest_esp32_telemetry(payload, "lan-token")
+        self.assertEqual((error, status, result["accepted"]), (None, 202, 1))
+        retry, _, _ = self.agent.ingest_esp32_telemetry(payload, "lan-token")
+        self.assertEqual((retry["accepted"], retry["duplicates"]), (0, 1))
+        empty, _, _ = self.agent.ingest_esp32_telemetry(dict(payload, sequence=2, soil=[]), "lan-token")
+        self.assertEqual(empty["accepted"], 0)
+        [(queue_id, path, body)] = self.agent.store.queued()
+        self.assertEqual(path, "/api/agent/telemetry")
+        [reading] = body["readings"]
+        self.assertEqual((reading["sensorId"], reading["metric"], reading["unit"]), ("SEN-SOIL", "soil_moisture", "percent"))
+        self.assertAlmostEqual(reading["value"], 48.68, places=2)
+        with patch.object(self.agent.cloud, "signed_request", return_value={"accepted": 1, "duplicates": 0}) as send:
+            self.agent.flush_queue()
+        send.assert_called_once_with(path, "POST", body)
+        self.assertEqual(self.agent.store.queued(), [])
+
+    def test_esp32_routes_two_physical_a_ports_to_distinct_planting_points(self):
+        self.agent.point_sources = agent_module.parse_point_sources(
+            '{"ESP32-01-A":"ESP32-01-A","ESP32-02-A":"ESP32-01-B"}'
+        )
+        self.agent.node_tokens["ESP32-02"] = "second-token"
+        self.agent.node_sensors = {"ESP32-01": {"SEN-A", "SEN-B"}, "ESP32-02": {"SEN-B"}}
+        for port in ("A", "B"):
+            self.agent.store.save_sensor_config({
+                "sensorId": f"SEN-{port}", "metric": "soil_moisture", "unit": "percent",
+                "measurementPointId": f"ESP32-01-{port}", "measurementPointPortKey": port,
+                "enabled": True,
+            })
+        packet = {"schema_version": 1, "boot_id": "0123456789abcdef", "sequence": 1}
+        for board, token, adc in (("ESP32-01", "lan-token", 2559), ("ESP32-02", "second-token", 589)):
+            payload = dict(packet, board_id=board, soil=[{"point": "A", "raw_adc": adc}])
+            result, error, status = self.agent.ingest_esp32_telemetry(payload, token)
+            self.assertEqual((error, status, result["accepted"]), (None, 202, 1))
+        readings = [body["readings"][0] for _, _, body in self.agent.store.queued()]
+        self.assertEqual({r["sensorId"]: r["value"] for r in readings}, {"SEN-A": 0, "SEN-B": 100})
+        self.assertFalse(self.agent.allowed_sensor("ESP32-01", "SEN-B"))
+        self.assertIsNone(self.agent.source_port("ESP32-02", {
+            "measurementPointId": "ESP32-02-A", "measurementPointPortKey": "A",
+        }))
+        self.assertEqual(self.agent.source_port("ESP32-03", {
+            "measurementPointId": "ESP32-03-A", "measurementPointPortKey": "A",
+        }), "A")
+        with self.assertRaisesRegex(ValueError, "duplicate destination"):
+            agent_module.parse_point_sources('{"ESP32-01-A":"ESP32-01-A","ESP32-02-A":"ESP32-01-A"}')
 
     def test_local_queue_deduplicates_and_survives_restart(self):
         payload = {"nodeId": "ESP32-01", "readings": [self.reading()]}

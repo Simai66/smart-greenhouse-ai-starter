@@ -68,7 +68,7 @@ test("telemetry reading and threshold alert commit or roll back together and ret
       sensorReadings: {},
     };
     let authenticated = { agentId: "PI-GH-01", rawBody: "" };
-    const route = load("../app/api/agent/telemetry/route.ts", {
+    const route = load("../../../app/api/agent/telemetry/route.ts", {
       "drizzle-orm": { and: (...conditions) => conditions, eq: (column, value) => ({ column, value }) },
       "cloudflare:workers": { env },
       "@/db": { getDb: () => db, getD1: () => env.DB },

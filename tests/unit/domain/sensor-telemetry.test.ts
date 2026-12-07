@@ -6,7 +6,7 @@ import {
   freshnessFor,
   isOutsideThreshold,
   validateSensorDefinition,
-} from "../lib/server/sensor-telemetry.ts";
+} from "../../../lib/server/sensor-telemetry.ts";
 
 test("validates supported sensor definitions and rejects unsafe ranges", () => {
   assert.equal(validateSensorDefinition({ metric: "temperature", unit: "celsius", samplingIntervalSeconds: 30, calibrationScale: 1, calibrationOffset: 0, minThreshold: 18, maxThreshold: 35 }), null);

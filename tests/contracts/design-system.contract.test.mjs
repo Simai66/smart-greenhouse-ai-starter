@@ -4,10 +4,10 @@ import test from "node:test";
 
 test("configures shadcn with the approved greenhouse token contract", async () => {
   const config = JSON.parse(
-    await readFile(new URL("../components.json", import.meta.url), "utf8"),
+    await readFile(new URL("../../components.json", import.meta.url), "utf8"),
   );
   const css = await readFile(
-    new URL("../app/globals.css", import.meta.url),
+    new URL("../../app/globals.css", import.meta.url),
     "utf8",
   );
 
@@ -41,11 +41,11 @@ test("configures shadcn with the approved greenhouse token contract", async () =
 
 test("keeps only the shadcn design system in the active application", async () => {
   const packageJson = JSON.parse(
-    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    await readFile(new URL("../../package.json", import.meta.url), "utf8"),
   );
   const [layout, entry] = await Promise.all([
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../app/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse-dashboard.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.equal(packageJson.dependencies["@astryxdesign/core"], undefined);

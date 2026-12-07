@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gh01-viewer-replace-with-approved-worker",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-08-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    "GREENHOUSE_WEB_MODE": "read-only",
+    "GREENHOUSE_AUTH_MODE": "cloudflare-access"
+  },
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "REPLACE_WITH_VERIFIED_GH01_DATABASE",
+      "database_id": "REPLACE_WITH_VERIFIED_GH01_DATABASE_ID"
+    }
+  ]
+}

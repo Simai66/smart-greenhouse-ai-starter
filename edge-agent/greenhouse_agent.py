@@ -117,6 +117,22 @@ def parse_node_sensors(raw: str) -> dict[str, set[str]]:
     return result
 
 
+def parse_point_sources(raw: str) -> dict[str, str]:
+    """Return logical point to physical input routes."""
+    routes = json.loads(raw) if raw.strip() else {}
+    if not isinstance(routes, dict):
+        raise ValueError("GREENHOUSE_POINT_ROUTES must be a JSON object.")
+    point_pattern = r"[A-Z0-9_-]{3,61}-[AB]"
+    sources: dict[str, str] = {}
+    for source, target in routes.items():
+        if not re.fullmatch(point_pattern, source) or not isinstance(target, str) or not re.fullmatch(point_pattern, target):
+            raise ValueError("GREENHOUSE_POINT_ROUTES requires point IDs ending in -A or -B.")
+        if target in sources:
+            raise ValueError("GREENHOUSE_POINT_ROUTES contains a duplicate destination.")
+        sources[target] = source
+    return sources
+
+
 class RelayDriver:
     """Safe simulator: construction and every unrecognised device are OFF."""
 
@@ -272,9 +288,13 @@ class Store:
     def queue_image(self, image_path: Path, metadata: dict[str, Any], detections: list[dict[str, Any]]) -> None:
         self.queue(IMAGE_QUEUE_PATH, {"localPath": str(image_path), "metadata": {**metadata, "imageId": f"img_{uuid.uuid4()}"}, "detections": detections})
 
-    def queued(self) -> list[tuple[int, str, dict[str, Any]]]:
+    def queued(self, path: str | None = None) -> list[tuple[int, str, dict[str, Any]]]:
         with self.lock:
-            return [(row[0], row[1], json.loads(row[2])) for row in self.db.execute("SELECT id, path, body FROM outbound_queue ORDER BY id LIMIT 100")]
+            if path is None:
+                rows = self.db.execute("SELECT id, path, body FROM outbound_queue ORDER BY id LIMIT 100")
+            else:
+                rows = self.db.execute("SELECT id, path, body FROM outbound_queue WHERE path = ? ORDER BY id LIMIT 100", (path,))
+            return [(row[0], row[1], json.loads(row[2])) for row in rows]
 
     def update_queued(self, queue_id: int, body: dict[str, Any]) -> None:
         with self.lock:
@@ -494,6 +514,7 @@ class CloudClient:
 
 class Agent:
     def __init__(self) -> None:
+        self.telemetry_only = os.environ.get("GREENHOUSE_TELEMETRY_ONLY") == "1"
         self.store = Store()
         self.cloud = CloudClient()
         self.relays = RelayDriver()
@@ -502,21 +523,32 @@ class Agent:
         self.last_capture_at: datetime | None = None
         self.node_tokens = parse_node_tokens(os.environ.get("GREENHOUSE_NODE_TOKENS", ""))
         self.node_sensors = parse_node_sensors(os.environ.get("GREENHOUSE_NODE_SENSORS", ""))
-        self.relays.all_off()
+        self.point_sources = parse_point_sources(os.environ.get("GREENHOUSE_POINT_ROUTES", ""))
+        if not self.telemetry_only:
+            self.relays.all_off()
 
     def authenticate_node(self, node_id: str, token: str) -> bool:
         expected = self.node_tokens.get(node_id)
         return bool(NODE_ID_PATTERN.fullmatch(node_id) and expected and hmac.compare_digest(expected, token))
 
+    def source_port(self, node_id: str, config: dict[str, Any]) -> str | None:
+        point_id, port = config.get("measurementPointId"), config.get("measurementPointPortKey")
+        if not isinstance(point_id, str) or port not in ("A", "B"):
+            return None
+        source = self.point_sources.get(point_id)
+        if source is not None:
+            source_node, _, source_port = source.rpartition("-")
+            return source_port if source_node == node_id else None
+        if point_id == f"{node_id}-{port}" and point_id not in self.point_sources.values():
+            return port
+        return None
+
     def allowed_sensor(self, node_id: str, sensor_id: str) -> bool:
         config = self.store.sensor_config(sensor_id)
         if not config:
             return False
-        point_id = config.get("measurementPointId")
-        if point_id:
-            port_key = config.get("measurementPointPortKey")
-            if port_key not in {"A", "B"} or point_id != f"{node_id}-{port_key}":
-                return False
+        if config.get("measurementPointId") and self.source_port(node_id, config) is None:
+            return False
         if node_id in self.node_sensors:
             return sensor_id in self.node_sensors[node_id]
         return True
@@ -558,6 +590,53 @@ class Agent:
         duplicates = len(normalized) - len(fresh)
         return {"accepted": len(fresh), "duplicates": duplicates, "configVersion": max((item["configVersion"] for item in normalized), default=1), "receivedAt": iso()}, None, 202
 
+    def ingest_esp32_telemetry(self, payload: object, token: str) -> tuple[dict[str, Any] | None, str | None, int]:
+        node_id = payload.get("board_id") if isinstance(payload, dict) else None
+        if not isinstance(node_id, str) or not self.authenticate_node(node_id, token):
+            return None, "Invalid node authentication.", 401
+        boot_id, sequence = payload.get("boot_id"), payload.get("sequence")
+        soil = payload.get("soil")
+        if (type(payload.get("schema_version")) is not int or payload["schema_version"] != 1
+                or not isinstance(boot_id, str) or not re.fullmatch(r"[0-9a-f]{16}", boot_id)
+                or type(sequence) is not int or not 1 <= sequence <= 0xFFFFFFFF
+                or not isinstance(soil, list) or len(soil) > 2):
+            return None, "Invalid ESP32 telemetry envelope.", 400
+
+        values = {
+            ("A", "temperature"): payload.get("temperature_c"),
+            ("A", "light"): payload.get("light_lux"),
+        }
+        for point in soil:
+            port = point.get("point") if isinstance(point, dict) else None
+            if port not in ("A", "B") or (port, "soil_moisture") in values:
+                return None, "Invalid or duplicate soil point.", 400
+            adc = point.get("raw_adc")
+            if adc is not None and (type(adc) is not int or not 0 <= adc <= 4095):
+                return None, "Invalid soil ADC.", 400
+            values[port, "soil_moisture"] = None if adc is None else max(0, min(100, (2559 - adc) / 1970 * 100))
+
+        for metric, low, high in (("temperature", -40, 125), ("light", 0, 150000)):
+            value = values["A", metric]
+            if value is not None and (type(value) not in (int, float) or not low <= value <= high):
+                return None, "Invalid ESP32 sensor reading.", 400
+
+        sampled_at = iso()
+        readings = []
+        for config in self.local_config(node_id)["sensors"]:
+            port, metric = self.source_port(node_id, config), config.get("metric")
+            if port is None or not config.get("enabled", True):
+                continue
+            value = values.get((port, metric))
+            if value is None:
+                continue
+            sensor_id = config["sensorId"]
+            readings.append({"readingId": stable_reading_id(node_id, boot_id, sequence, sensor_id),
+                             "sensorId": sensor_id, "metric": metric, "value": value, "unit": METRICS[metric],
+                             "sampledAt": sampled_at, "quality": "valid", "configVersion": config.get("configVersion", 1)})
+        if not readings:
+            return {"accepted": 0, "duplicates": 0, "receivedAt": sampled_at}, None, 202
+        return self.validate_local_telemetry(node_id, {"nodeId": node_id, "readings": readings})
+
     def local_config(self, node_id: str) -> dict[str, Any]:
         configs = [config for config in self.store.sensor_configs() if self.allowed_sensor(node_id, str(config.get("sensorId", "")))]
         return {"greenhouseId": GREENHOUSE_ID, "agentId": AGENT_ID, "nodeId": node_id, "configVersion": max((int(config.get("configVersion", 1)) for config in configs), default=0), "sensors": configs}
@@ -578,7 +657,8 @@ class Agent:
             self.store.queue(path, body)
 
     def flush_queue(self) -> None:
-        for queue_id, path, body in self.store.queued():
+        telemetry_path = "/api/agent/telemetry" if self.telemetry_only else None
+        for queue_id, path, body in self.store.queued(telemetry_path):
             try:
                 if path == IMAGE_QUEUE_PATH:
                     if not body["metadata"].get("imageId"):
@@ -721,29 +801,38 @@ class Agent:
         for config in payload.get("sensors", []):
             if isinstance(config, dict) and isinstance(config.get("sensorId"), str):
                 self.store.save_sensor_config(config)
+        if self.telemetry_only:
+            return
         for config in payload.get("config", []):
             if isinstance(config, dict) and isinstance(config.get("deviceId"), str):
                 self.store.save_policy(config["deviceId"], int(config["version"]), config["policy"])
 
     def heartbeat(self) -> None:
-        devices = [{"deviceId": device_id, "status": self.relays.state(device_id), "configVersion": 1} for device_id, _ in self.store.policies()]
+        devices = []
+        if not self.telemetry_only:
+            devices = [{"deviceId": device_id, "status": self.relays.state(device_id), "configVersion": 1} for device_id, _ in self.store.policies()]
         self.cloud.signed_request("/api/agent/heartbeat", "POST", {"greenhouseId": GREENHOUSE_ID, "agentId": AGENT_ID, "devices": devices})
 
     def cycle(self) -> None:
-        self.enforce_local_safety()
-        readings = self.sensors.readings(self.store.sensor_configs())
-        self.run_local_automation(readings)
+        readings: list[dict[str, Any]] = []
+        if not self.telemetry_only:
+            self.enforce_local_safety()
+            readings = self.sensors.readings(self.store.sensor_configs())
+            self.run_local_automation(readings)
         try:
             self.flush_queue()
             self.sync_config()
             self.heartbeat()
+            if self.telemetry_only:
+                return
             self.submit_telemetry(readings)
             response = self.cloud.signed_request(f"/api/agent/commands?greenhouseId={urllib.parse.quote(GREENHOUSE_ID)}&agentId={urllib.parse.quote(AGENT_ID)}")
             for item in response.get("commands", []):
                 self.apply_command(Command(item["commandId"], item["deviceId"], item["action"], item["idempotencyKey"], item["expiresAt"], item.get("maxRuntimeSeconds")))
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, RuntimeError) as error:
             print(f"cloud unavailable: {error}")
-        self.capture_once()
+        if not self.telemetry_only:
+            self.capture_once()
 
     def start_local_server(self) -> ThreadingHTTPServer:
         agent = self
@@ -773,11 +862,11 @@ class Agent:
                 self._write(agent.local_config(node_id), 200)
 
             def do_POST(self) -> None:  # noqa: N802
-                if self.path != "/v1/telemetry":
+                if self.path not in ("/v1/telemetry", "/api/telemetry"):
                     self._write({"error": "Not found."}, 404)
                     return
                 node_id, authenticated = self._node()
-                if not authenticated:
+                if self.path == "/v1/telemetry" and not authenticated:
                     self._write({"error": "Invalid node authentication."}, 401)
                     return
                 try:
@@ -788,7 +877,10 @@ class Agent:
                 except (ValueError, json.JSONDecodeError):
                     self._write({"error": "Request body must be valid JSON."}, 400)
                     return
-                result, error, status = agent.validate_local_telemetry(node_id, payload)
+                if self.path == "/api/telemetry":
+                    result, error, status = agent.ingest_esp32_telemetry(payload, self.headers.get("X-Device-Token", ""))
+                else:
+                    result, error, status = agent.validate_local_telemetry(node_id, payload)
                 self._write(result or {"error": error or "Telemetry rejected."}, status)
 
             def log_message(self, _format: str, *_args: object) -> None:

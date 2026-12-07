@@ -46,7 +46,7 @@ export function SiteHeader({
       <Separator orientation="vertical" className="mr-2 h-5" />
       <strong className="hidden text-sm sm:block">{pageTitle}</strong>
       <Select value={activeGreenhouseId} onValueChange={onGreenhouseChange}>
-        <SelectTrigger aria-label="เลือกโรงเรือน" className="ml-auto h-10 min-w-0 max-w-44 sm:ml-2 sm:max-w-56"><SelectValue placeholder="เลือกโรงเรือน" /></SelectTrigger>
+        <SelectTrigger aria-label="เลือกโรงเรือน" className="ml-auto min-h-11 min-w-0 max-w-44 sm:ml-2 sm:max-w-56"><SelectValue placeholder="เลือกโรงเรือน" /></SelectTrigger>
         <SelectContent>{activeGreenhouses.map((greenhouse) => <SelectItem key={greenhouse.id} value={greenhouse.id}>{greenhouse.name}</SelectItem>)}</SelectContent>
       </Select>
       <div className="hidden w-full max-w-md lg:block"><GlobalSearch idPrefix="desktop-search" value={search} activeIndex={searchIndex} results={searchResults} onValueChange={onSearchChange} onActiveIndexChange={onSearchIndexChange} onChoose={onChooseSearch} /></div>

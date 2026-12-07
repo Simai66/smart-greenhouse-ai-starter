@@ -43,3 +43,14 @@ test("separates dynamic Thai evidence and device names with spaces", async () =>
   assert.match(plants, /alt=\{"หลักฐานภาพของ " \+ plant\.name\}/);
   assert.match(dialog, /ยืนยันการ\{pending\?\.nextActive \? "เปิด" : "ปิด"\} \{pending\?\.device\.name\}/);
 });
+
+test("hands mobile search selection to its destination after the search dialog closes", async () => {
+  const app = await readFile(
+    new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.ok(/event\.preventDefault\(\);\s+document\.getElementById\("main-content"\)\?\.focus\(\{ preventScroll: true \}\);\s+chooseSearch\(result\);/.test(app), "Expected keyboard focus to reach main for results without a destination dialog");
+  assert.match(app, /onCloseAutoFocus=\{completeMobileSearch\}/);
+  assert.match(app, /idPrefix="mobile-search"[^\n]+onChoose=\{queueMobileSearch\}/);
+});

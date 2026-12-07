@@ -15,7 +15,7 @@ export default function RootLayout({
     <html lang="th">
       <body>
         {children}
-        <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async />
+        {process.env.GREENHOUSE_WEB_MODE !== "read-only" ? <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async /> : null}
       </body>
     </html>
   );

@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 
 
 MODULE_PATH = pathlib.Path(__file__).with_name("backup_agent_db.py")
@@ -37,7 +38,7 @@ class BackupDatabaseTest(unittest.TestCase):
             finally:
                 source_db.close()
 
-            with sqlite3.connect(destination) as backup_db:
+            with closing(sqlite3.connect(destination)) as backup_db:
                 self.assertEqual(backup_db.execute("SELECT id FROM readings").fetchone(), ("kept",))
                 self.assertEqual(backup_db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
             with self.assertRaises(FileExistsError):
@@ -46,8 +47,9 @@ class BackupDatabaseTest(unittest.TestCase):
     def test_backup_rejects_same_path_and_missing_source(self):
         with tempfile.TemporaryDirectory() as directory:
             source = pathlib.Path(directory) / "agent.db"
-            with sqlite3.connect(source) as db:
+            with closing(sqlite3.connect(source)) as db:
                 db.execute("CREATE TABLE readings (id TEXT)")
+                db.commit()
             with self.assertRaises(ValueError):
                 module.backup_database(source, source)
             with self.assertRaises(FileNotFoundError):
@@ -98,11 +100,12 @@ class BackupDatabaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             state_dir = pathlib.Path(directory)
             database = state_dir / "agent.db"
-            with sqlite3.connect(database) as db:
+            with closing(sqlite3.connect(database)) as db:
                 db.execute("CREATE TABLE outbound_queue (id INTEGER PRIMARY KEY, path TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)")
                 db.execute("INSERT INTO outbound_queue VALUES (1, '/api/agent/telemetry', '{\"readingId\":\"queued\"}', '2026-11-05T00:00:00Z')")
                 db.execute("CREATE TABLE outbound_quarantine (id INTEGER PRIMARY KEY, path TEXT NOT NULL, body TEXT NOT NULL, status_code INTEGER NOT NULL, status_text TEXT NOT NULL, rejected_at TEXT NOT NULL)")
                 db.execute("INSERT INTO outbound_quarantine VALUES (1, '/api/agent/telemetry', '{\"readingId\":\"failed\"}', 422, 'invalid payload', '2026-11-05T00:00:00Z')")
+                db.commit()
             previous_state_dir = agent_module.STATE_DIR
             try:
                 agent_module.STATE_DIR = state_dir

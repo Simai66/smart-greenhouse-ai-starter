@@ -48,6 +48,17 @@ npm run dev
 
 GitHub Actions (`.github/workflows/ci.yml`) จะรัน lint, unit test, build และ test ของ `edge-agent` ทุกครั้งที่ push หรือเปิด PR เข้า `main`
 
+### ทดสอบ Dashboard กับ D1 ในเครื่อง
+
+สำหรับชุดทดสอบเต็ม ให้ติดตั้ง `edge-agent/requirements.txt` ใน Python virtual environment ที่ใช้รัน `npm test`
+
+```bash
+npm run build
+bash scripts/with-local-worker.sh --soil-fixture node --test tests/integration/local-soil-readings.test.mjs
+```
+
+ชุดทดสอบสร้าง D1 ชั่วคราวจาก migrations แล้วใส่ค่าความชื้นดินสังเคราะห์สำหรับ GH-01 จุด A (48.68%) และ B (34.25%, ข้อมูลเก่า) พร้อมเซ็นเซอร์ที่ลงทะเบียนแล้วแต่ยังไม่ส่งค่า จากนั้นตรวจ `GET /api/sensors` ผ่าน Worker ที่ฟังบน loopback และล้างฐานทดสอบเมื่อจบ สำหรับเปิดดู UI ให้เปลี่ยนคำสั่งหลัง `--soil-fixture` เป็น `bash -c 'echo "$SITES_WORKER_URL"; read -r _'` แล้วเปิด URL ที่พิมพ์ออกมา ใน browser ทดสอบให้กำหนด request header `oai-authenticated-user-email: qa@example.invalid` สำหรับ origin ในเครื่องนี้เพื่อจำลอง Hosted Identity กด Enter ใน terminal เมื่อดูเสร็จ
+
 ## โครงสร้างโปรเจกต์
 
 - `app/page.tsx` renders the Smart Greenhouse client.
@@ -177,6 +188,18 @@ app, Worker secrets, migration, and Pi values are ready. Do not commit secrets o
 put them in ESP32 firmware.
 
 The Pi relay adapter remains a simulator. The staging ESP32 firmware reads the SHT30 on I2C `0x44` (SDA=21, SCL=22) for the temperature channel; BH1750 and AB142 remain out of P0. Before adding actuator GPIO code, have an electrician/hardware owner review the pin map, relay logic level, fused power path, maximum load runtime, and physical emergency stop. The Docker image exposes only the LAN sensor HTTP port, defaults every relay to off, and the cloud cannot initiate a connection to the Pi. To roll back an application release, deploy the previous Worker/image; do not drop the additive D1 tables because they contain audit history and queued command evidence.
+
+### GH-01 Viewer Worker
+
+โหมดนี้ใช้ Worker แยกสำหรับเว็บอ่านอย่างเดียว ใช้ D1 ที่ยืนยันแล้วว่าเก็บค่าของ GH-01 โดยให้ Worker ingestion เดิมรับข้อมูลจาก Pi ต่อ ใช้ [ตัวอย่าง config](wrangler.read-only.example.jsonc) เพื่อเตรียม `wrangler.read-only.local.jsonc` หลังระบุชื่อ Worker, D1 และ hostname ที่ได้รับอนุญาตแล้ว ตั้ง Access บน hostname นั้นและกำหนด `CLOUDFLARE_ACCESS_TEAM_DOMAIN` กับ `CLOUDFLARE_ACCESS_AUD` สำหรับ Access app ของเว็บ Viewer ตัวอย่าง config ปิด `workers.dev` และ preview URLs และไม่ตั้ง cron
+
+```bash
+npm run build
+SITES_READ_ONLY=1 bash scripts/with-local-worker.sh node --test tests/integration/read-only-worker.test.mjs
+node --test tests/integration/read-only-viewer-access.test.mjs
+```
+
+Smoke test ในเครื่องตรวจหน้าเว็บ, การปฏิเสธคำขอเขียน, เส้นทาง ingestion และการปฏิเสธ identity ที่ไม่มี Access assertion ชุดทดสอบ Viewer ใช้ JWT ที่เซ็นด้วยกุญแจทดสอบและ D1 fixture เพื่อตรวจ viewer, ค่าจุด A/B, scope, audience และการปฏิเสธการเขียน หลักฐานผู้ใช้ที่ล็อกอินสำเร็จและค่า A/B จริงต้องมาจาก Staging ก่อนเปิด URL Production
 
 ### Supabase Storage image setup
 

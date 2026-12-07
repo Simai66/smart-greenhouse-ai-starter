@@ -5,7 +5,7 @@ import test from "node:test";
 test("keeps the approved accessible step-area chart contract", async () => {
   const source = await readFile(
     new URL(
-      "../components/greenhouse/charts/soil-moisture-chart.tsx",
+      "../../components/greenhouse/charts/soil-moisture-chart.tsx",
       import.meta.url,
     ),
     "utf8",
@@ -21,7 +21,7 @@ test("keeps the approved accessible step-area chart contract", async () => {
 
 test("does not present demo device readiness in the sidebar", async () => {
   const sidebar = await readFile(
-    new URL("../components/greenhouse/app-sidebar.tsx", import.meta.url),
+    new URL("../../components/greenhouse/app-sidebar.tsx", import.meta.url),
     "utf8",
   );
 
@@ -38,7 +38,7 @@ test("does not present demo device readiness in the sidebar", async () => {
 
 test("does not repeat email when account display name falls back to email", async () => {
   const sidebar = await readFile(
-    new URL("../components/greenhouse/app-sidebar.tsx", import.meta.url),
+    new URL("../../components/greenhouse/app-sidebar.tsx", import.meta.url),
     "utf8",
   );
 
@@ -48,9 +48,9 @@ test("does not repeat email when account display name falls back to email", asyn
 
 test("keeps evidence, detail, and analytics contracts in the page views", async () => {
   const [plants, ai, analytics] = await Promise.all([
-    readFile(new URL("../components/greenhouse/views/plants-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/analytics-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/plants-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/analytics-view.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(plants, /ค้นหาต้นพืช/);
@@ -66,9 +66,9 @@ test("keeps evidence, detail, and analytics contracts in the page views", async 
 
 test("keeps safe controls and persisted operational page contracts", async () => {
   const [devices, alerts, settings] = await Promise.all([
-    readFile(new URL("../components/greenhouse/views/devices-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/alerts-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/devices-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/alerts-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(devices, /aria-describedby="device-command-note"/);
@@ -86,9 +86,9 @@ test("keeps safe controls and persisted operational page contracts", async () =>
 
 test("keeps reusable resource editing and deliberate deletion in settings", async () => {
   const [settings, app, editor] = await Promise.all([
-    readFile(new URL("../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/settings/resource-editor-dialog.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/settings/resource-editor-dialog.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(settings, /ResourceEditorDialog/);
@@ -120,10 +120,10 @@ test("keeps reusable resource editing and deliberate deletion in settings", asyn
 
 test("keeps zone edits and device status language truthful", async () => {
   const [farm, analytics, devices, app] = await Promise.all([
-    readFile(new URL("../components/greenhouse/settings/farm-structure-section.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/analytics-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/devices-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/settings/farm-structure-section.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/analytics-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/devices-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(farm, /แก้ไขโซน/);
   assert.match(farm, /onRenameZone/);
@@ -141,9 +141,9 @@ test("keeps zone edits and device status language truthful", async () => {
 
 test("keeps permanent deletion confirmation and selected-greenhouse cleanup deliberate", async () => {
   const [farm, settings, app] = await Promise.all([
-    readFile(new URL("../components/greenhouse/settings/farm-structure-section.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/settings/farm-structure-section.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/settings-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(farm, /ลบถาวร/);
@@ -172,17 +172,17 @@ test("keeps permanent deletion confirmation and selected-greenhouse cleanup deli
 
 test("keeps truthful configured status and decisions ahead of dashboard detail", async () => {
   const [source, app, ai] = await Promise.all([
-    readFile(new URL("../components/greenhouse/views/command-deck-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/command-deck-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8"),
   ]);
 
   const configuredIndex = source.indexOf("ตั้งค่าทรัพยากรแล้ว · รอข้อมูลบันทึก");
   const workIndex = source.indexOf("งานที่ต้องจัดการ");
-  const noReadingsIndex = source.lastIndexOf("ยังไม่มีค่าความชื้นดินที่บันทึก");
+  const soilReadingsIndex = source.indexOf("{soilReadings}");
   assert.ok(configuredIndex >= 0);
   assert.ok(workIndex > configuredIndex);
-  assert.ok(noReadingsIndex > configuredIndex);
+  assert.ok(soilReadingsIndex > configuredIndex);
   assert.match(source, /ยังไม่มีเหตุการณ์หรือค่าที่บันทึกไว้/);
   assert.match(source, /ตั้งค่าให้เปิด/);
   assert.doesNotMatch(source, /อุปกรณ์ออนไลน์/);
@@ -204,7 +204,7 @@ test("keeps truthful configured status and decisions ahead of dashboard detail",
 
 test("keeps analytics plant filtering compatible with the plant data model", async () => {
   const analytics = await readFile(
-    new URL("../components/greenhouse/views/analytics-view.tsx", import.meta.url),
+    new URL("../../components/greenhouse/views/analytics-view.tsx", import.meta.url),
     "utf8",
   );
 
@@ -216,9 +216,9 @@ test("keeps analytics plant filtering compatible with the plant data model", asy
 
 test("keeps unknown plants neutral and restoration validated", async () => {
   const [plants, commandDeck, app] = await Promise.all([
-    readFile(new URL("../components/greenhouse/views/plants-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/views/command-deck-view.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/plants-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/views/command-deck-view.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/greenhouse-app.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(plants, /ยังไม่มีหลักฐานภาพของ/);
   assert.match(plants, /plant\.health === "ยังไม่มีข้อมูล"/);
@@ -232,7 +232,7 @@ test("keeps unknown plants neutral and restoration validated", async () => {
 
 test("keeps the dashboard plant-health preview compact and warning-first", async () => {
   const source = await readFile(
-    new URL("../components/greenhouse/views/command-deck-view.tsx", import.meta.url),
+    new URL("../../components/greenhouse/views/command-deck-view.tsx", import.meta.url),
     "utf8",
   );
 
@@ -251,11 +251,11 @@ test("keeps the dashboard plant-health preview compact and warning-first", async
 
 test("keeps the hamburger sidebar, stale-state, and keyboard search contracts", async () => {
   const [sidebar, header, search, viewState, useMobile] = await Promise.all([
-    readFile(new URL("../components/greenhouse/app-sidebar.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/site-header.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/global-search.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/view-state.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../hooks/use-mobile.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/app-sidebar.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/site-header.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/global-search.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/view-state.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../hooks/use-mobile.ts", import.meta.url), "utf8"),
   ]);
   assert.match(sidebar, /collapsible="icon"/);
   assert.match(sidebar, /setOpenMobile\(false\)/);
@@ -270,4 +270,13 @@ test("keeps the hamburger sidebar, stale-state, and keyboard search contracts", 
   assert.match(useMobile, /useState<boolean>\(false\)/);
   assert.match(useMobile, /setIsMobile\(mql\.matches\)/);
   assert.doesNotMatch(useMobile, /window\.innerWidth < MOBILE_BREAKPOINT/);
+});
+
+test("gives the greenhouse switcher a 44px hit target", async () => {
+  const header = await readFile(
+    new URL("../../components/greenhouse/site-header.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.ok(/aria-label="เลือกโรงเรือน" className="[^"]*\bmin-h-11\b/.test(header));
 });

@@ -13,6 +13,8 @@ services:
       GREENHOUSE_NODE_TOKENS: '{"ESP32-01":"replace-with-lan-token"}'
       # Optional JSON allow-list. Missing entries inherit all cached sensor IDs.
       GREENHOUSE_NODE_SENSORS: '{"ESP32-01":["SEN-ESP32-01-TEMP"]}'
+      # Set to "1" for a sensor-only pilot with its own listener and state volume.
+      GREENHOUSE_TELEMETRY_ONLY: "${GREENHOUSE_TELEMETRY_ONLY:-0}"
       GREENHOUSE_LISTEN_HOST: 0.0.0.0
       GREENHOUSE_LISTEN_PORT: 8080
       GREENHOUSE_STATE_DIR: /var/lib/greenhouse-agent

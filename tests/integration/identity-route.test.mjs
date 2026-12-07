@@ -7,7 +7,7 @@ import ts from "typescript";
 function loadAccountRoute({ authorization, authMode }) {
   const exports = {};
   const code = ts.transpileModule(
-    readFileSync(new URL("../app/api/me/route.ts", import.meta.url), "utf8"),
+    readFileSync(new URL("../../app/api/me/route.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText;
   const mocks = {

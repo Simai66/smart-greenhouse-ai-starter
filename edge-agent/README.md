@@ -34,3 +34,40 @@ SELECT state, COUNT(*) FROM outbound_queue GROUP BY state;
 SELECT COUNT(*) FROM outbound_quarantine;
 PRAGMA integrity_check;
 ```
+
+### ESP32 firmware telemetry
+
+The edge agent can receive the firmware's `POST /api/telemetry` directly on its
+LAN listener. Point the ESP32's `PI_BASE_URL` at that listener. Provision each
+`NODE_ID` and its matching `X-Device-Token` via `GREENHOUSE_NODE_TOKENS`, and
+use `GREENHOUSE_NODE_SENSORS` to restrict assigned sensor IDs. Register enabled
+sensor configs in the web app with measurement point IDs such as `ESP32-01-A`.
+Temperature and light map to A; soil maps to the A/B point in the payload.
+Null channels are omitted from cloud telemetry. ADC is converted to percentage
+with the firmware calibration, 2559 dry and 589 wet. Inspect acceptance counts
+and queue delivery to verify the mapping. On a Pi also running the standalone
+gateway, select a separate agent listener port and use that port in `PI_BASE_URL`.
+
+#### Sensor-only staging pilot
+
+Set `GREENHOUSE_TELEMETRY_ONLY=1` on a separate listener and state volume. This mode
+accepts authenticated ESP32 samples, syncs sensor config, retries queued telemetry
+and sends an agent heartbeat. Simulator readings, device command polling,
+automation, camera capture and non-telemetry outbox items are skipped. Keep the
+standalone gateway and its SQLite unchanged while commissioning the separate
+listener. Restore the prior ESP32 destination to roll back the pilot.
+
+#### Two boards for planting points 1A and 1B
+
+Use `pi-1a-1b.env.example` as a template for the Pi Edge Agent environment.
+In Docker Compose, apply these three variables under the Agent's
+`environment` section, or use an env file and remove corresponding overrides
+from `environment`. Keep any other sensor IDs already allowed for each board.
+
+Register soil sensors `SEN-ESP32-01-SOIL` at `ESP32-01-A` (1A) and
+`SEN-ESP32-01-SOIL-B` at `ESP32-01-B` (1B) under the same Edge Agent.
+Set `NODE_ID` and `NODE_TOKEN` per board and point both `PI_BASE_URL` values
+at the Edge Agent listener. Both boards physically send port A.
+The optional routes reserve listed destinations to their mapped source.
+Boards without explicit routes use their own point IDs when unreserved.
+To roll back, restore the previous Edge Agent and environment and restart it.
