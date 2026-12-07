@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCloudflareAccessIdentity, getCloudflareAccessServiceIdentity } from "../lib/server/cloudflare-access-auth.ts";
+import { getCloudflareAccessIdentity, getCloudflareAccessServiceIdentity } from "../../../lib/server/cloudflare-access-auth.ts";
 
 const teamDomain = "https://greenhouse-test.cloudflareaccess.com";
 const audience = "greenhouse-app-audience";

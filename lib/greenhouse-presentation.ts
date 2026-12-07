@@ -60,6 +60,7 @@ export type ResourceRow = {
 export type DashboardViewModel = {
   hasOperationalData: boolean;
   hasRecordedActivity: boolean;
+  hasSensorReadings: boolean;
   hasPlantData: boolean;
   healthScore: number;
   activeDevices: number;
@@ -135,6 +136,7 @@ export function buildDashboardViewModel(
   return {
     hasOperationalData: Boolean(state.devices.length || state.sensors.length || state.plants.length || state.settings.cameras.length || liveSensors.length),
     hasRecordedActivity,
+    hasSensorReadings: liveSensors.some((sensor) => sensor.latest !== null),
     hasPlantData,
     healthScore,
     activeDevices,

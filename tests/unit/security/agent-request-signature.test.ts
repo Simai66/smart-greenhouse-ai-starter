@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { agentRequestLimits, canonicalAgentQuery, canonicalAgentRequest, decodeAgentBody, isAllowedAgentRequest, isFreshAgentTimestamp, readBoundedAgentBody } from "../lib/server/agent-request-signature.ts";
+import { agentRequestLimits, canonicalAgentQuery, canonicalAgentRequest, decodeAgentBody, isAllowedAgentRequest, isFreshAgentTimestamp, readBoundedAgentBody } from "../../../lib/server/agent-request-signature.ts";
 
 test("matches the GH-01 Worker/Pi HMAC canonical byte vector", async () => {
   const key = new TextEncoder().encode("0123456789abcdef0123456789abcdef");

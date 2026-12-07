@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { demoInitialState, greenhouseDemoStore } from "../lib/greenhouse-demo-store.ts";
-import { demoTestState } from "./fixtures/demo-state.ts";
+import test, { afterEach } from "node:test";
+import { demoInitialState, greenhouseDemoStore } from "../../../lib/greenhouse-demo-store.ts";
+import { demoTestState } from "../../fixtures/demo-state.ts";
 import {
   buildDashboardSearchResults,
   createDemoCsv,
@@ -9,7 +9,13 @@ import {
   setDemoAlertResolution,
   transitionDemoDevice,
   validateDemoSettings,
-} from "../lib/dashboard-interactions.ts";
+} from "../../../lib/dashboard-interactions.ts";
+
+const originalWindow = globalThis.window;
+afterEach(() => {
+  if (originalWindow === undefined) Reflect.deleteProperty(globalThis, "window");
+  else globalThis.window = originalWindow;
+});
 
 test("recovers from corrupt local demo storage", async () => {
   globalThis.window = {

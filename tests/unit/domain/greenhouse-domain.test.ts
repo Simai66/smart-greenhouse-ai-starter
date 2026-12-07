@@ -13,8 +13,8 @@ import {
   selectGreenhouseContext,
   selectResourcesForGreenhouse,
   updateResource,
-} from "../lib/greenhouse-domain.ts";
-import { demoTestState as demoInitialState } from "./fixtures/demo-state.ts";
+} from "../../../lib/greenhouse-domain.ts";
+import { demoTestState as demoInitialState } from "../../fixtures/demo-state.ts";
 
 test("creates, updates, moves, and deletes a device", () => {
   const created = createResource(demoInitialState, {

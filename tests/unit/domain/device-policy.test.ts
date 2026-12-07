@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { policyAllowsManualCommand, validateDevicePolicy } from "../lib/server/device-policy.ts";
+import { policyAllowsManualCommand, validateDevicePolicy } from "../../../lib/server/device-policy.ts";
 
 const capabilities = {
   manual: true,

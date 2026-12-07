@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   BellRing,
@@ -16,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
-  type ChartPeriod,
   type DashboardMetric,
   type DashboardViewModel,
   type GreenhousePageId,
@@ -29,11 +29,10 @@ export type CommandDeckViewProps = {
   devices: DemoDevice[];
   plants: DemoPlant[];
   context: GreenhouseContext;
-  period: ChartPeriod;
+  soilReadings: ReactNode;
   lastUpdated: string | null;
   pendingDeviceId: string | null;
   online: boolean;
-  onPeriodChange: (period: ChartPeriod) => void;
   onNavigate: (page: GreenhousePageId) => void;
   onDeviceRequest: (device: DemoDevice) => void;
   onInspectPlant: (plantId: string) => void;
@@ -100,11 +99,10 @@ export function CommandDeckView({
   devices,
   plants,
   context,
-  period,
+  soilReadings,
   lastUpdated,
   pendingDeviceId,
   online,
-  onPeriodChange,
   onNavigate,
   onDeviceRequest,
   onInspectPlant,
@@ -116,9 +114,6 @@ export function CommandDeckView({
     context.greenhouse?.zones.find((zone) => zone.id === activeCamera?.zoneId)?.name ??
     activeCamera?.zone ??
     "ไม่ระบุโซน";
-  const soilSensors = context.sensors.filter(
-    (sensor) => sensor.metric === "soilMoisture" && sensor.status === "online",
-  );
   const healthPriority = {
     "ควรตรวจสอบ": 0,
     "ยังไม่มีข้อมูล": 1,
@@ -142,14 +137,18 @@ export function CommandDeckView({
             <h2 className="font-semibold">
               {viewModel.hasRecordedActivity
                 ? "มีเหตุการณ์ที่บันทึกล่าสุด"
-                : viewModel.hasOperationalData
-                  ? "ตั้งค่าทรัพยากรแล้ว · รอข้อมูลบันทึก"
-                  : "ยังไม่ได้ตั้งค่าทรัพยากร"}
+                : viewModel.hasSensorReadings
+                  ? "มีค่าที่บันทึกจากเซ็นเซอร์"
+                  : viewModel.hasOperationalData
+                    ? "ตั้งค่าทรัพยากรแล้ว · รอข้อมูลบันทึก"
+                    : "ยังไม่ได้ตั้งค่าทรัพยากร"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {viewModel.hasRecordedActivity
                 ? `มี ${viewModel.openAlerts} รายการที่ต้องตรวจสอบ`
-                : "ยังไม่มีค่าจากเซ็นเซอร์หรือเหตุการณ์ที่บันทึกไว้"}
+                : viewModel.hasSensorReadings
+                  ? "ตรวจสอบค่าล่าสุดและเวลาที่วัด"
+                  : "ยังไม่มีค่าจากเซ็นเซอร์หรือเหตุการณ์ที่บันทึกไว้"}
             </p>
           </div>
         </div>
@@ -170,32 +169,7 @@ export function CommandDeckView({
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.7fr)]">
-        <div className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-base font-semibold">แนวโน้มความชื้นดิน</h2>
-            {(["วันนี้", "7 วัน", "30 วัน"] as ChartPeriod[]).map((option) => (
-              <Button
-                key={option}
-                size="sm"
-                variant={period === option ? "default" : "outline"}
-                aria-pressed={period === option}
-                onClick={() => onPeriodChange(option)}
-              >
-                {option}
-              </Button>
-            ))}
-          </div>
-          <Card className="shadow-none">
-            <CardContent className="flex min-h-56 flex-col items-center justify-center p-6 text-center">
-              <p className="font-semibold">ยังไม่มีค่าความชื้นดินที่บันทึก</p>
-              <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-                {soilSensors.length
-                  ? `พบเซ็นเซอร์ ${soilSensors.map((sensor) => sensor.name).join(", ")} แล้ว แต่ยังไม่มีค่าตามช่วง ${period}`
-                  : "เพิ่มและเชื่อมต่อเซ็นเซอร์ความชื้นดินในโรงเรือนนี้ก่อน จึงจะแสดงกราฟได้"}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <div className="min-w-0">{soilReadings}</div>
 
         <div className="space-y-5">
           <Card className="overflow-hidden shadow-none">
@@ -454,7 +428,7 @@ export function CommandDeckView({
           <CardContent className="flex h-full min-h-44 flex-col items-start justify-between gap-5 p-5">
             <div>
               <p className="text-lg font-semibold">
-                {viewModel.hasRecordedActivity
+                {viewModel.hasRecordedActivity || viewModel.hasSensorReadings
                   ? "มีข้อมูลสำหรับตรวจสอบ"
                   : viewModel.hasOperationalData
                     ? "รอข้อมูลจากโรงเรือนนี้"
@@ -463,7 +437,9 @@ export function CommandDeckView({
               <p className="mt-2 text-sm text-muted-foreground">
                 {viewModel.hasRecordedActivity
                   ? "ตรวจสอบเหตุการณ์ที่บันทึกไว้ก่อนตัดสินใจ"
-                  : viewModel.hasOperationalData
+                  : viewModel.hasSensorReadings
+                    ? "ดูการตั้งค่าและสถานะเซ็นเซอร์ของโรงเรือนนี้"
+                    : viewModel.hasOperationalData
                     ? "ทรัพยากรถูกตั้งค่าแล้ว แต่ยังไม่มีค่าหรือเหตุการณ์ที่บันทึก"
                     : "เพิ่มโซน อุปกรณ์ เซ็นเซอร์ หรือรอบปลูก เพื่อเริ่มติดตาม"}
               </p>

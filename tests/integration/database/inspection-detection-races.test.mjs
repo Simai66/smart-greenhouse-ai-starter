@@ -32,7 +32,7 @@ function setup() {
   const defer = (queue) => (...args) => new Promise((resolve, reject) => queue.push({ args, resolve, reject }));
   const exports = {};
   const jsx = (type, props, key) => ({ type, props, key });
-  const source = readFileSync(new URL("../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../../components/greenhouse/views/ai-detection-view.tsx", import.meta.url), "utf8");
   vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, {

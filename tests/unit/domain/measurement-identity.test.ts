@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDeviceIdentity, isMeasurementPortKey, isPlantIdentity, measurementPointId, plantForSample, sensorChannelId, type AssignmentInterval } from "../lib/measurement-identity.ts";
+import { isDeviceIdentity, isMeasurementPortKey, isPlantIdentity, measurementPointId, plantForSample, sensorChannelId, type AssignmentInterval } from "../../../lib/measurement-identity.ts";
 
 test("builds stable point and channel IDs without plant identity", () => {
   assert.equal(measurementPointId("ESP32-01", "A"), "ESP32-01-A");

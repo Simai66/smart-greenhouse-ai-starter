@@ -21,6 +21,7 @@ import { GlobalSearch } from "@/components/greenhouse/global-search";
 import { LiveMessage, type LiveMessageValue } from "@/components/greenhouse/live-message";
 import { MobileAppShell, MobileCommandCenter, MobilePageIntro } from "@/components/greenhouse/mobile-command-center";
 import { PageHeader } from "@/components/greenhouse/page-header";
+import { SoilReadings } from "@/components/greenhouse/soil-readings";
 import { SiteHeader } from "@/components/greenhouse/site-header";
 import { AppLoading, MemoryOnlyNotice, OfflineNotice, StaleDataNotice } from "@/components/greenhouse/view-state";
 import { AiDetectionView } from "@/components/greenhouse/views/ai-detection-view";
@@ -34,6 +35,7 @@ import {
   createDemoCsv,
   executeConfirmedDemoDeviceCommand,
   setDemoAlertResolution,
+  type DashboardSearchResult,
 } from "@/lib/dashboard-interactions";
 import {
   demoInitialState,
@@ -85,6 +87,8 @@ export function GreenhouseApp() {
   const [liveSensorsLoading, setLiveSensorsLoading] = useState(true);
   const [liveSensorsError, setLiveSensorsError] = useState("");
   const [liveSensorsFetchedAt, setLiveSensorsFetchedAt] = useState<string | null>(null);
+  const pendingMobileSearch = useRef<DashboardSearchResult | null>(null);
+  const liveRequestId = useRef(0);
   const messageTimer = useRef<number | null>(null);
   const staleTimer = useRef<number | null>(null);
 
@@ -141,17 +145,23 @@ export function GreenhouseApp() {
 
   const refreshLiveSensors = useCallback(async (greenhouseId = activeGreenhouseId) => {
     if (!greenhouseId) return;
+    const requestId = ++liveRequestId.current;
     setLiveSensorsLoading(true);
     try {
-      setLiveSensors(await sensorApi.list(greenhouseId));
+      const sensors = await sensorApi.list(greenhouseId);
+      if (requestId !== liveRequestId.current) return;
+      setLiveSensors(sensors);
       setLiveSensorGreenhouseId(greenhouseId);
       setLiveSensorsError("");
       setLiveSensorsFetchedAt(new Date().toISOString());
     } catch (caught) {
+      if (requestId !== liveRequestId.current) return;
+      setLiveSensorGreenhouseId(greenhouseId);
+      setLiveSensorsFetchedAt(null);
       setLiveSensors([]);
       setLiveSensorsError(caught instanceof Error ? caught.message : "ไม่สามารถโหลดเซ็นเซอร์จริงได้");
     } finally {
-      setLiveSensorsLoading(false);
+      if (requestId === liveRequestId.current) setLiveSensorsLoading(false);
     }
   }, [activeGreenhouseId]);
 
@@ -160,6 +170,7 @@ export function GreenhouseApp() {
     // Network synchronization belongs in callback promise; initial load is not render state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refreshLiveSensors(activeGreenhouseId);
+    return () => { liveRequestId.current += 1; };
   }, [activeGreenhouseId, activePage, ready, refreshLiveSensors]);
 
   const activeGreenhouse = useMemo(
@@ -190,6 +201,7 @@ export function GreenhouseApp() {
     greenhouseState.plants[0];
 
   const changeGreenhouse = (greenhouseId: string) => {
+    liveRequestId.current += 1;
     setActiveGreenhouseId(greenhouseId);
     setSearch("");
     setSearchIndex(0);
@@ -211,7 +223,7 @@ export function GreenhouseApp() {
     });
   };
 
-  const chooseSearch = (result: (typeof searchResults)[number]) => {
+  const chooseSearch = (result: DashboardSearchResult) => {
     if (result.plantId) {
       setSelectedPlantId(result.plantId);
       setPlantFocusId(result.plantId);
@@ -223,12 +235,26 @@ export function GreenhouseApp() {
       );
     }
     navigate(result.page);
+  };
+
+  const queueMobileSearch = (result: DashboardSearchResult) => {
+    pendingMobileSearch.current = result;
     setMobileSearchOpen(false);
+  };
+
+  const completeMobileSearch = (event: Event) => {
+    const result = pendingMobileSearch.current;
+    if (!result) return;
+    pendingMobileSearch.current = null;
+    // Let the destination own focus after the search dialog releases its layer.
+    event.preventDefault();
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+    chooseSearch(result);
   };
 
   const refresh = async () => {
     setRefreshing(true);
-    const result = await greenhouseDemoStore.load();
+    const [result] = await Promise.all([greenhouseDemoStore.load(), refreshLiveSensors()]);
     setState(result.state);
     setStorageAvailable(result.storageAvailable);
     setLastUpdated("เมื่อสักครู่");
@@ -310,6 +336,15 @@ export function GreenhouseApp() {
     );
   };
 
+  const sensorScopeMatches = liveSensorGreenhouseId === activeGreenhouseId;
+  const soilReadings = <SoilReadings
+    sensors={sensorScopeMatches ? liveSensors : []}
+    loading={liveSensorsLoading || !sensorScopeMatches}
+    error={sensorScopeMatches ? liveSensorsError : ""}
+    online={online}
+    onRefresh={() => void refreshLiveSensors()}
+  />;
+
   const page = ready ? (
     !activeGreenhouse && activePage !== "settings" ? (
       <Card className="shadow-none"><CardContent className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center"><p className="font-semibold">ยังไม่มีโรงเรือนที่ใช้งาน</p><p className="max-w-md text-sm text-muted-foreground">เพิ่มโรงเรือนใหม่หรือเรียกคืนโรงเรือนที่เก็บไว้ก่อน ระบบจะไม่แสดงข้อมูลจากโรงเรือนอื่นแทน</p><Button onClick={() => navigate("settings")}>ไปที่ตั้งค่าโรงเรือน</Button></CardContent></Card>
@@ -319,11 +354,10 @@ export function GreenhouseApp() {
         devices={greenhouseState.devices}
         plants={greenhouseState.plants}
         context={greenhouseContext}
-        period={period}
+        soilReadings={soilReadings}
         lastUpdated={lastUpdated}
         pendingDeviceId={pendingDevice?.device.id ?? null}
         online={online}
-        onPeriodChange={setPeriod}
         onNavigate={navigate}
         onDeviceRequest={(device) => setPendingDevice({ device, nextActive: !device.active })}
         onInspectPlant={(plantId) => { setSelectedPlantId(plantId); navigate("ai"); }}
@@ -664,6 +698,7 @@ export function GreenhouseApp() {
             {!online && lastUpdated ? <OfflineNotice lastUpdated={lastUpdated} /> : dataStale && lastUpdated ? <StaleDataNotice lastUpdated={lastUpdated} onRefresh={refresh} /> : null}
             <MobileCommandCenter
               viewModel={dashboard}
+              soilReadings={soilReadings}
               devices={greenhouseState.devices}
               plants={greenhouseState.plants}
               context={greenhouseContext}
@@ -707,9 +742,9 @@ export function GreenhouseApp() {
         </SidebarInset></> : <SidebarInset><main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full max-w-3xl items-center p-4 sm:p-6">{page}</main></SidebarInset>}
 
       <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
-        <DialogContent className="top-4 translate-y-0 sm:top-1/2 sm:-translate-y-1/2">
+        <DialogContent className="top-4 translate-y-0 sm:top-1/2 sm:-translate-y-1/2" onCloseAutoFocus={completeMobileSearch}>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Search aria-hidden="true" />ค้นหาทั่วทั้งโรงเรือน</DialogTitle><DialogDescription>ค้นหาพืช อุปกรณ์ หรือเหตุการณ์</DialogDescription></DialogHeader>
-          <GlobalSearch idPrefix="mobile-search" value={search} activeIndex={searchIndex} results={searchResults} autoFocus onValueChange={setSearch} onActiveIndexChange={setSearchIndex} onChoose={chooseSearch} />
+          <GlobalSearch idPrefix="mobile-search" value={search} activeIndex={searchIndex} results={searchResults} autoFocus onValueChange={setSearch} onActiveIndexChange={setSearchIndex} onChoose={queueMobileSearch} />
         </DialogContent>
       </Dialog>
       <DeviceCommandDialog pending={pendingDevice} commandPending={commandPending} online={online} onClose={() => setPendingDevice(null)} onConfirm={confirmDeviceCommand} />

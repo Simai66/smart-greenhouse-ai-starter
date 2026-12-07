@@ -1,12 +1,13 @@
 import pathlib
 import sqlite3
 import unittest
+from contextlib import closing
 
 
 class MigrationTest(unittest.TestCase):
     def test_agent_nonce_migration_rejects_replay_and_keeps_unexpired_rows(self):
         migration = pathlib.Path(__file__).parents[1] / "drizzle" / "0005_agent_request_nonces.sql"
-        with sqlite3.connect(":memory:") as db:
+        with closing(sqlite3.connect(":memory:")) as db:
             db.executescript(migration.read_text(encoding="utf-8").replace("--> statement-breakpoint", ""))
             first = db.execute(
                 "INSERT INTO agent_request_nonces(agent_id, nonce, expires_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",

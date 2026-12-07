@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoTestState as demoInitialState } from "./fixtures/demo-state.ts";
+import { demoTestState as demoInitialState } from "../../fixtures/demo-state.ts";
 import {
   buildDashboardViewModel,
   describeSoilMoistureTrend,
@@ -8,7 +8,7 @@ import {
   filterPlants,
   navigationItems,
   pageMetadata,
-} from "../lib/greenhouse-presentation.ts";
+} from "../../../lib/greenhouse-presentation.ts";
 
 test("publishes the seven approved pages in operational order", () => {
   assert.deepEqual(

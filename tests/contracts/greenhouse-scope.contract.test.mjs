@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 test("browser greenhouse APIs apply GH-01 scope before live operations", () => {
   for (const path of [

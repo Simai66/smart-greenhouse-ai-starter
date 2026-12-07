@@ -47,9 +47,9 @@ test("command state and audit event commit atomically; terminal ACK cannot be ov
 
 test("all command lifecycle routes use D1 batch for state plus audit writes", () => {
   for (const path of [
-    "../app/api/device-commands/route.ts",
-    "../app/api/agent/commands/route.ts",
-    "../app/api/agent/commands/[commandId]/ack/route.ts",
+    "../../../app/api/device-commands/route.ts",
+    "../../../app/api/agent/commands/route.ts",
+    "../../../app/api/agent/commands/[commandId]/ack/route.ts",
   ]) {
     const source = readFileSync(new URL(path, import.meta.url), "utf8");
     assert.match(source, /getD1\(\)\.batch\(/, path);

@@ -25,7 +25,7 @@ test("signed image reads use the configured private bucket and short expiry", as
     return Response.json({ signedUrl: "/object/sign/greenhouse-images/GH-01/image.jpg?token=secret" });
   };
   try {
-    const storage = load("../lib/server/supabase-storage.ts", {
+    const storage = load("../../../lib/server/supabase-storage.ts", {
       "cloudflare:workers": { env: { SUPABASE_URL: "https://storage.invalid", SUPABASE_SERVICE_ROLE_KEY: "x".repeat(32), SUPABASE_STORAGE_BUCKET: "greenhouse-images" } },
     });
     assert.equal(await storage.createSignedReadUrl("GH-01/image.jpg"), "https://storage.invalid/storage/v1/object/sign/greenhouse-images/GH-01/image.jpg?token=secret");
@@ -67,13 +67,13 @@ test("image reservation survives retries, collisions, concurrent requests and lo
     let failSigning = false;
     let failReadSigning = false;
     let agentRegistrationResponse = null;
-    const service = load("../lib/server/inspection-images.ts", {
+    const service = load("../../../lib/server/inspection-images.ts", {
       "@/db": { getDb: () => db },
-      "@/db/schema": load("../db/schema.ts"),
-      "@/lib/server/api-error": load("../lib/server/api-error.ts"),
+      "@/db/schema": load("../../../db/schema.ts"),
+      "@/lib/server/api-error": load("../../../lib/server/api-error.ts"),
       "@/lib/server/agent-registry": { assertRegisteredAgent: async () => agentRegistrationResponse },
-      "@/lib/greenhouse-scope": load("../lib/greenhouse-scope.ts", { "./server/api-error.ts": load("../lib/server/api-error.ts") }),
-      "@/lib/server/image-contract": load("../lib/server/image-contract.ts"),
+      "@/lib/greenhouse-scope": load("../../../lib/greenhouse-scope.ts", { "./server/api-error.ts": load("../../../lib/server/api-error.ts") }),
+      "@/lib/server/image-contract": load("../../../lib/server/image-contract.ts"),
       "@/lib/server/supabase-storage": {
         supabaseStorageBucket: () => "images",
         createSignedReadUrl: async (path) => {
@@ -136,13 +136,13 @@ test("image reservation survives retries, collisions, concurrent requests and lo
     assert.equal(sqlite.prepare("SELECT count(*) AS n FROM inspection_images").get().n, 2);
     const foreignImageId = `img_${crypto.randomUUID()}`;
     sqlite.prepare("INSERT INTO inspection_images (id, greenhouse_id, source, camera_id, plant_id, bucket, object_path, public_url, content_type, byte_size, captured_at, uploaded_at, expires_at, status, created_by, created_at, expired_at) VALUES (?, 'GH-02', 'pi', 'CAM-A', NULL, 'images', 'GH-02/pi/CAM-A/object.jpg', NULL, 'image/jpeg', 100, ?, NULL, NULL, 'pending', 'agent:pi-01', ?, NULL)").run(foreignImageId, input.capturedAt, new Date().toISOString());
-    const completion = await load("../lib/server/inspection-images.ts", {
+    const completion = await load("../../../lib/server/inspection-images.ts", {
       "@/db": { getDb: () => db },
-      "@/db/schema": load("../db/schema.ts"),
-      "@/lib/server/api-error": load("../lib/server/api-error.ts"),
+      "@/db/schema": load("../../../db/schema.ts"),
+      "@/lib/server/api-error": load("../../../lib/server/api-error.ts"),
       "@/lib/server/agent-registry": { assertRegisteredAgent: async () => null },
-      "@/lib/greenhouse-scope": load("../lib/greenhouse-scope.ts", { "./server/api-error.ts": load("../lib/server/api-error.ts") }),
-      "@/lib/server/image-contract": load("../lib/server/image-contract.ts"),
+      "@/lib/greenhouse-scope": load("../../../lib/greenhouse-scope.ts", { "./server/api-error.ts": load("../../../lib/server/api-error.ts") }),
+      "@/lib/server/image-contract": load("../../../lib/server/image-contract.ts"),
       "@/lib/server/supabase-storage": { inspectObject: async () => { inspectedCount += 1; return { exists: true }; }, createSignedReadUrl: async () => "https://storage.invalid/signed/read?token=test" },
     }).completeImageUpload(foreignImageId, { kind: "agent", agentId: "pi-01" });
     assert.equal(completion.response.status, 403);

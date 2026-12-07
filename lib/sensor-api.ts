@@ -101,8 +101,8 @@ async function write(path: string, init: RequestInit): Promise<LiveSensor> {
 }
 
 export const sensorApi = {
-  list(greenhouseId: string) {
-    return request(`/api/sensors?greenhouseId=${encodeURIComponent(greenhouseId)}`);
+  list(greenhouseId: string, signal?: AbortSignal) {
+    return request(`/api/sensors?greenhouseId=${encodeURIComponent(greenhouseId)}`, { signal });
   },
   async create(input: SensorConfigInput) {
     return write("/api/sensors", { method: "POST", body: JSON.stringify(input) });

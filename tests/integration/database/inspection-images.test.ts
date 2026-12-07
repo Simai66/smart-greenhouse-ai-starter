@@ -6,7 +6,7 @@ import {
   parseDetectionBatch,
   parseImageUploadInput,
   retentionExpiresAt,
-} from "../lib/server/image-contract.ts";
+} from "../../../lib/server/image-contract.ts";
 
 test("validates supported image metadata and constructs scoped paths", () => {
   const parsed = parseImageUploadInput({ greenhouseId: "GH-01", cameraId: "CAM-A-01", plantId: "PLANT-01", capturedAt: "2026-08-15T10:00:00Z", contentType: "image/jpeg", byteSize: 245678 });

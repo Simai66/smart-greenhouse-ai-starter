@@ -4,8 +4,8 @@ import test from "node:test";
 
 test("keeps the readable rem typography baseline for the active dashboard", async () => {
   const [css, header] = await Promise.all([
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../components/greenhouse/site-header.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../../components/greenhouse/site-header.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(css, /--type-caption:\s*0\.875rem;/);
